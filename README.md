@@ -26,10 +26,50 @@ Yield tracking on Stellar requires reading data across Soroban WASM contracts an
 
 ## Development
 
+### Prerequisites
+
+- Rust (install via [rustup](https://rustup.rs/))
+- `wasm32-unknown-unknown` target: `rustup target add wasm32-unknown-unknown`
+- Soroban CLI (optional, for contract deployment)
+
+### Build
+
 ```bash
-# coming soon
+make build
+# or
+cargo build --workspace
+```
+
+### Test
+
+```bash
+make test
+# or
+cargo test --workspace
+```
+
+### Build WASM
+
+```bash
+make build-wasm
+# or
+cargo build --workspace --release --target wasm32-unknown-unknown
+```
+
+### Project Structure
+
+```
+YieldLens-contract/
++-- Cargo.toml
++-- Makefile
++-- .github/workflows/ci.yml
++-- contracts/
+    +-- pool_state/
+    +-- apy_aggregator/
+    +-- position_tracker/
 ```
 
 ## License
 
 MIT
+
