@@ -1,0 +1,10 @@
+[workspace]
+resolver = "2"
+members = [
+    "contracts/pool_state",
+    "contracts/apy_aggregator", 
+    "contracts/position_tracker",
+]
+
+[workspace.dependencies]
+soroban-sdk = "21.5.0"
