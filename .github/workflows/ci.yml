@@ -23,6 +23,6 @@ jobs:
       - name: Build
         run: cargo build --workspace
       - name: Run tests
-        run: cargo test --workspace
+        run: cargo test --workspace --features testutils
       - name: Build WASM
         run: cargo build --workspace --release --target wasm32-unknown-unknown

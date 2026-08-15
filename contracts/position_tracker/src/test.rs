@@ -1,10 +1,11 @@
 #![cfg(test)]
 use super::*;
-use soroban_sdk::{Env, Symbol, String, Address};
+use soroban_sdk::{Env, Symbol, String, Address, testutils::Address as _};
 
 #[test]
 fn test_register_and_get_position() {
     let env = Env::default();
+        env.mock_all_auths();
     let contract_id = env.register_contract(None, PositionTrackerContract);
     let client = PositionTrackerContractClient::new(&env, &contract_id);
 
@@ -19,8 +20,10 @@ fn test_register_and_get_position() {
 }
 
 #[test]
+#[should_panic(expected = "position already exists")]
 fn test_register_duplicate_panics() {
     let env = Env::default();
+    env.mock_all_auths();
     let contract_id = env.register_contract(None, PositionTrackerContract);
     let client = PositionTrackerContractClient::new(&env, &contract_id);
 
@@ -30,15 +33,13 @@ fn test_register_duplicate_panics() {
     client.register_position(&owner, &pool_id, &Symbol::new(&env, "test"), &5000);
 
     // Second registration should panic
-    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        client.register_position(&owner, &pool_id, &Symbol::new(&env, "test"), &3000);
-    }));
-    assert!(result.is_err());
+    client.register_position(&owner, &pool_id, &Symbol::new(&env, "test"), &3000);
 }
 
 #[test]
 fn test_update_position() {
     let env = Env::default();
+        env.mock_all_auths();
     let contract_id = env.register_contract(None, PositionTrackerContract);
     let client = PositionTrackerContractClient::new(&env, &contract_id);
 
@@ -54,6 +55,7 @@ fn test_update_position() {
 #[test]
 fn test_close_position() {
     let env = Env::default();
+        env.mock_all_auths();
     let contract_id = env.register_contract(None, PositionTrackerContract);
     let client = PositionTrackerContractClient::new(&env, &contract_id);
 

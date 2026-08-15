@@ -1,5 +1,6 @@
 #![no_std]
-use soroban_sdk::{contract, contractimpl, contracttype, Env, Symbol, Vec, Address, String, IntoVal, Val};
+
+use soroban_sdk::{contract, contractimpl, contracttype, Address, Env, Symbol, Vec, IntoVal, Val};
 
 #[contracttype]
 pub struct Position {
@@ -12,14 +13,26 @@ pub struct Position {
     pub active: bool,
 }
 
+#[contracttype]
+pub enum DataKey {
+    Position(Address, Symbol),
+    UserPositions(Address),
+}
+
 #[contract]
 pub struct PositionTrackerContract;
 
 #[contractimpl]
 impl PositionTrackerContract {
-    pub fn register_position(env: Env, owner: Address, pool_id: Symbol, protocol: Symbol, liquidity: i128) {
+    pub fn register_position(
+        env: Env,
+        owner: Address,
+        pool_id: Symbol,
+        protocol: Symbol,
+        liquidity: i128,
+    ) {
         owner.require_auth();
-        let position_id = Symbol::new(&env, &format!("pos_{}_{}", owner.to_string(), pool_id.to_string()));
+        let position_id = DataKey::Position(owner.clone(), pool_id.clone());
 
         // Check if position already exists
         if env.storage().instance().has(&position_id) {
@@ -38,8 +51,12 @@ impl PositionTrackerContract {
         env.storage().instance().set(&position_id, &position);
 
         // Track user position IDs
-        let user_key = Symbol::new(&env, &format!("user_positions_{}", owner.to_string()));
-        let mut position_ids: Vec<Val> = env.storage().instance().get(&user_key).unwrap_or_else(|| Vec::new(&env));
+        let user_key = DataKey::UserPositions(owner.clone());
+        let mut position_ids: Vec<Val> = env
+            .storage()
+            .instance()
+            .get(&user_key)
+            .unwrap_or_else(|| Vec::new(&env));
         position_ids.push_back(position_id.into_val(&env));
         env.storage().instance().set(&user_key, &position_ids);
 
@@ -52,7 +69,7 @@ impl PositionTrackerContract {
 
     pub fn update_position(env: Env, owner: Address, pool_id: Symbol, current_value: i128) {
         owner.require_auth();
-        let position_id = Symbol::new(&env, &format!("pos_{}_{}", owner.to_string(), pool_id.to_string()));
+        let position_id = DataKey::Position(owner.clone(), pool_id.clone());
         if let Some(mut position) = env.storage().instance().get::<_, Position>(&position_id) {
             position.current_value = current_value;
             env.storage().instance().set(&position_id, &position);
@@ -66,14 +83,17 @@ impl PositionTrackerContract {
     }
 
     pub fn get_position(env: Env, owner: Address, pool_id: Symbol) -> Option<Position> {
-        let position_id = Symbol::new(&env, &format!("pos_{}_{}", owner.to_string(), pool_id.to_string()));
-        env.storage().instance().get(&position_id)
+        env.storage().instance().get(&DataKey::Position(owner, pool_id))
     }
 
     pub fn get_user_positions(env: Env, owner: Address) -> Vec<Position> {
-        let user_key = Symbol::new(&env, &format!("user_positions_{}", owner.to_string()));
-        let position_ids: Vec<Val> = env.storage().instance().get(&user_key).unwrap_or_else(|| Vec::new(&env));
-        
+        let user_key = DataKey::UserPositions(owner.clone());
+        let position_ids: Vec<Val> = env
+            .storage()
+            .instance()
+            .get(&user_key)
+            .unwrap_or_else(|| Vec::new(&env));
+
         let mut positions: Vec<Position> = Vec::new(&env);
         for i in 0..position_ids.len() {
             if let Some(pos_id) = position_ids.get(i) {
@@ -87,20 +107,16 @@ impl PositionTrackerContract {
 
     pub fn close_position(env: Env, owner: Address, pool_id: Symbol) {
         owner.require_auth();
-        let position_id = Symbol::new(&env, &format!("pos_{}_{}", owner.to_string(), pool_id.to_string()));
+        let position_id = DataKey::Position(owner.clone(), pool_id.clone());
         if let Some(mut position) = env.storage().instance().get::<_, Position>(&position_id) {
             position.active = false;
             env.storage().instance().set(&position_id, &position);
 
             // Emit close event
-            env.events().publish(
-                (Symbol::new(&env, "position_closed"),),
-                (owner, pool_id),
-            );
+            env.events().publish((Symbol::new(&env, "position_closed"),), (owner, pool_id));
         }
     }
 }
 
 #[cfg(test)]
 mod test;
-
