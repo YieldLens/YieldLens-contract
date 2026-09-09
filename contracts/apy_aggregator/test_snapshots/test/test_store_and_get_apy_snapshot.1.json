@@ -215,6 +215,21 @@
                             }
                           ]
                         }
+                      },
+                      {
+                        "key": {
+                          "vec": [
+                            {
+                              "symbol": "TotalRecorded"
+                            },
+                            {
+                              "symbol": "Soroswap"
+                            }
+                          ]
+                        },
+                        "val": {
+                          "u32": 3
+                        }
                       }
                     ]
                   }

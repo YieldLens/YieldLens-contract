@@ -215,6 +215,21 @@
                             }
                           ]
                         }
+                      },
+                      {
+                        "key": {
+                          "vec": [
+                            {
+                              "symbol": "TotalRecorded"
+                            },
+                            {
+                              "symbol": "Aquarius"
+                            }
+                          ]
+                        },
+                        "val": {
+                          "u32": 3
+                        }
                       }
                     ]
                   }

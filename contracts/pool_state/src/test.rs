@@ -1,6 +1,6 @@
 #![cfg(test)]
 use super::*;
-use soroban_sdk::{Env, Symbol, String};
+use soroban_sdk::{Env, Symbol, String, Vec};
 
 #[test]
 fn test_set_and_get_pool_info() {
@@ -47,3 +47,34 @@ fn test_set_and_get_reserves() {
     assert_eq!(reserve0, 5000);
     assert_eq!(reserve1, 10000);
 }
+
+#[test]
+fn test_batch_get_pool_reserves() {
+    let env = Env::default();
+    let contract_id = env.register_contract(None, PoolStateContract);
+    let client = PoolStateContractClient::new(&env, &contract_id);
+
+    let pool1 = Symbol::new(&env, "pool1");
+    let pool2 = Symbol::new(&env, "pool2");
+
+    client.set_reserves(&pool1, &1000, &2000);
+    client.set_reserves(&pool2, &3000, &4000);
+
+    let mut query = Vec::new(&env);
+    query.push_back(pool1.clone());
+    query.push_back(pool2.clone());
+
+    let results = client.batch_get_pool_reserves(&query);
+    assert_eq!(results.len(), 2);
+
+    let res1 = results.get(0).unwrap();
+    assert_eq!(res1.pool_id, pool1);
+    assert_eq!(res1.reserve0, 1000);
+    assert_eq!(res1.reserve1, 2000);
+
+    let res2 = results.get(1).unwrap();
+    assert_eq!(res2.pool_id, pool2);
+    assert_eq!(res2.reserve0, 3000);
+    assert_eq!(res2.reserve1, 4000);
+}
+

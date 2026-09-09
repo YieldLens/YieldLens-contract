@@ -112,11 +112,57 @@ impl PositionTrackerContract {
             position.active = false;
             env.storage().instance().set(&position_id, &position);
 
-            // Emit close event
-            env.events().publish((Symbol::new(&env, "position_closed"),), (owner, pool_id));
+            // Emit close event with pool_id topic
+            env.events().publish(
+                (Symbol::new(&env, "position_closed"), pool_id),
+                (owner,),
+            );
+        }
+    }
+
+    pub fn transfer_position(
+        env: Env,
+        current_owner: Address,
+        new_owner: Address,
+        pool_id: Symbol,
+    ) {
+        current_owner.require_auth();
+        let current_key = DataKey::Position(current_owner.clone(), pool_id.clone());
+        let new_key = DataKey::Position(new_owner.clone(), pool_id.clone());
+
+        if env.storage().instance().has(&new_key) {
+            panic!("recipient already has position in this pool");
+        }
+
+        if let Some(mut position) = env.storage().instance().get::<_, Position>(&current_key) {
+            if !position.active {
+                panic!("cannot transfer inactive position");
+            }
+            position.owner = new_owner.clone();
+            env.storage().instance().remove(&current_key);
+            env.storage().instance().set(&new_key, &position);
+
+            // Add to new owner's user positions
+            let user_key = DataKey::UserPositions(new_owner.clone());
+            let mut position_ids: Vec<Val> = env
+                .storage()
+                .instance()
+                .get(&user_key)
+                .unwrap_or_else(|| Vec::new(&env));
+            position_ids.push_back(new_key.into_val(&env));
+            env.storage().instance().set(&user_key, &position_ids);
+
+            // Emit transfer event
+            env.events().publish(
+                (Symbol::new(&env, "position_transferred"), pool_id),
+                (current_owner, new_owner),
+            );
+        } else {
+            panic!("position does not exist");
         }
     }
 }
+
 
 #[cfg(test)]
 mod test;

@@ -1,6 +1,6 @@
 #![cfg(test)]
 use super::*;
-use soroban_sdk::{Env, Symbol, String, Address, testutils::Address as _};
+use soroban_sdk::{Env, Symbol, Address, testutils::Address as _};
 
 #[test]
 fn test_register_and_get_position() {
@@ -67,3 +67,28 @@ fn test_close_position() {
     let position = client.get_position(&owner, &pool_id).unwrap();
     assert_eq!(position.active, false);
 }
+
+#[test]
+fn test_transfer_position() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let contract_id = env.register_contract(None, PositionTrackerContract);
+    let client = PositionTrackerContractClient::new(&env, &contract_id);
+
+    let owner1 = Address::generate(&env);
+    let owner2 = Address::generate(&env);
+    let pool_id = Symbol::new(&env, "usdc_xlm");
+
+    client.register_position(&owner1, &pool_id, &Symbol::new(&env, "Soroswap"), &25000);
+    client.transfer_position(&owner1, &owner2, &pool_id);
+
+    // Old owner should no longer have the position
+    assert!(client.get_position(&owner1, &pool_id).is_none());
+
+    // New owner should have the transferred position
+    let pos = client.get_position(&owner2, &pool_id).unwrap();
+    assert_eq!(pos.owner, owner2);
+    assert_eq!(pos.liquidity, 25000);
+    assert_eq!(pos.active, true);
+}
+

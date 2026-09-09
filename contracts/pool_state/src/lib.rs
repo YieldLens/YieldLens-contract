@@ -12,6 +12,14 @@ pub struct PoolInfo {
 }
 
 #[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PoolReserves {
+    pub pool_id: Symbol,
+    pub reserve0: i128,
+    pub reserve1: i128,
+}
+
+#[contracttype]
 pub enum DataKey {
     Info(Symbol),
     Reserves(Symbol),
@@ -22,6 +30,7 @@ pub enum DataKey {
 
 #[contract]
 pub struct PoolStateContract;
+
 
 #[contractimpl]
 impl PoolStateContract {
@@ -61,8 +70,29 @@ impl PoolStateContract {
     pub fn set_reserves(env: Env, pool_id: Symbol, reserve0: i128, reserve1: i128) {
         env.storage()
             .instance()
-            .set(&DataKey::Reserves(pool_id), &(reserve0, reserve1));
+            .set(&DataKey::Reserves(pool_id.clone()), &(reserve0, reserve1));
+
+        env.events().publish(
+            (Symbol::new(&env, "reserve_updated"), pool_id),
+            (reserve0, reserve1),
+        );
     }
+
+    pub fn batch_get_pool_reserves(env: Env, pools: Vec<Symbol>) -> Vec<PoolReserves> {
+        let mut results = Vec::new(&env);
+        for i in 0..pools.len() {
+            if let Some(pool_id) = pools.get(i) {
+                let (reserve0, reserve1) = Self::get_reserves(env.clone(), pool_id.clone());
+                results.push_back(PoolReserves {
+                    pool_id,
+                    reserve0,
+                    reserve1,
+                });
+            }
+        }
+        results
+    }
+
 
     pub fn get_pool_list(env: Env) -> Vec<Val> {
         let mut pools: Vec<Val> = Vec::new(&env);
